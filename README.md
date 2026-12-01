@@ -26,7 +26,27 @@ Test.setMock(HttpCalloutMock.class, mock);
 
 ## Demo
 
-Post the five `orders_sample_sequence` events with the implementation guide's section 6 script, then open account `acct_8f3c2a` in the Orders app. The drainer calls `Orders_API` after those posts. Until that host is a public mock, the related list will not show `sent` and `cleared`. `OrderEventDrainerTest.drain_sampleSequence_endState` is that check against the mock. Order lines load from `GET /orders/{id}` on the order record page, not on the account page.
+Run this in the Developer Console or with `sf apex run`. It posts the five `orders_sample_sequence` events. Each body is `JSON.serialize` of one array element, signed, and posted as that same string. `getContent()` runs before the inserts.
+
+```apex
+String secret = Order_Settings__mdt.getInstance('Default').Secret__c;
+String raw = PageReference.forResource('orders_sample_sequence').getContent().toString();
+List<Object> events = (List<Object>) JSON.deserializeUntyped(raw);
+for (Object event : events) {
+    String json = JSON.serialize(event);
+    Blob body = Blob.valueOf(json);
+    RestRequest req = new RestRequest();
+    req.requestUri = '/services/apexrest/orders/events';
+    req.httpMethod = 'POST';
+    req.requestBody = body;
+    req.addHeader('Orders-Signature', OrderSignatureVerifier.sign(body, secret));
+    RestContext.request = req;
+    RestContext.response = new RestResponse();
+    OrderEventResource.post();
+}
+```
+
+Then open account `acct_8f3c2a` in the Orders app. The drainer calls `Orders_API` after those posts. Until that host is a public mock, the related list will not show `sent` and `cleared`. `OrderEventDrainerTest.drain_sampleSequence_endState` is that check against the mock. Order lines load from `GET /orders/{id}` on the order record page, not on the account page.
 
 ## Jobs
 

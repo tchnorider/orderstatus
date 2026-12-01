@@ -28,4 +28,20 @@
         <profile>Admin</profile>
         <type>Flexipage</type>
     </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Orders_Order_Record_Page</content>
+        <formFactor>Large</formFactor>
+        <pageOrSobjectType>Order__c</pageOrSobjectType>
+        <profile>Admin</profile>
+        <type>Flexipage</type>
+    </profileActionOverrides>
+    <profileActionOverrides>
+        <actionName>View</actionName>
+        <content>Orders_Order_Record_Page</content>
+        <formFactor>Small</formFactor>
+        <pageOrSobjectType>Order__c</pageOrSobjectType>
+        <profile>Admin</profile>
+        <type>Flexipage</type>
+    </profileActionOverrides>
 </CustomApplication>

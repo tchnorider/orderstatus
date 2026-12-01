@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Status_Occurred_At__c</fullName>
+    <description>occurredAt of the event that set the current status.</description>
+    <label>Status Occurred At</label>
+    <required>false</required>
+    <type>DateTime</type>
+</CustomField>

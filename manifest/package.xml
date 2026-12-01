@@ -32,6 +32,7 @@
 		<members>Account.Orders_Account_Name__c</members>
 		<members>Account.Orders_Friendly_Id__c</members>
 		<members>Account.Orders_Status__c</members>
+		<members>Account.Orders_Waiting__c</members>
 		<members>Account.SLAExpirationDate__c</members>
 		<members>Account.SLASerialNumber__c</members>
 		<members>Account.SLA__c</members>
@@ -42,13 +43,11 @@
 		<members>Case.SLAViolation__c</members>
 		<members>Contact.Languages__c</members>
 		<members>Contact.Level__c</members>
-		<members>Goal.OrigGoalId__c</members>
 		<members>Lead.CurrentGenerators__c</members>
 		<members>Lead.NumberofLocations__c</members>
 		<members>Lead.Primary__c</members>
 		<members>Lead.ProductInterest__c</members>
 		<members>Lead.SICCode__c</members>
-		<members>Metric.OrigMetricId__c</members>
 		<members>Opportunity.CurrentGenerators__c</members>
 		<members>Opportunity.DeliveryInstallationStatus__c</members>
 		<members>Opportunity.MainCompetitors__c</members>
@@ -59,7 +58,52 @@
 		<members>Order_Settings__mdt.Chunk_Size__c</members>
 		<members>Order_Settings__mdt.Max_Attempts__c</members>
 		<members>Order_Settings__mdt.Secret__c</members>
+		<members>Order__c.Account__c</members>
+		<members>Order__c.Orders_Order_Id__c</members>
+		<members>Order__c.Friendly_Id__c</members>
+		<members>Order__c.Status__c</members>
+		<members>Order__c.Status_Occurred_At__c</members>
+		<members>Order__c.Applied_Event_Id__c</members>
+		<members>Order__c.Participant_Ref__c</members>
+		<members>Order__c.Amount__c</members>
+		<members>Order__c.Currency_Code__c</members>
+		<members>Order__c.Enrichment_Status__c</members>
+		<members>Order__c.Orders_Updated_At__c</members>
+		<members>Order_Event__c.Event_Id__c</members>
+		<members>Order_Event__c.Type__c</members>
+		<members>Order_Event__c.Occurred_At__c</members>
+		<members>Order_Event__c.Order_External_Id__c</members>
+		<members>Order_Event__c.Account_External_Id__c</members>
+		<members>Order_Event__c.Order_Friendly_Id__c</members>
+		<members>Order_Event__c.Account_Friendly_Id__c</members>
+		<members>Order_Event__c.Subscription_Id__c</members>
+		<members>Order_Event__c.Raw_Body__c</members>
+		<members>Order_Event__c.Processing_Status__c</members>
+		<members>Order_Event__c.Attempt_Count__c</members>
+		<members>Order_Event__c.Next_Attempt_At__c</members>
+		<members>Order_Event__c.Error__c</members>
+		<members>Order_Event__c.Processed_At__c</members>
 		<name>CustomField</name>
+	</types>
+	<types>
+		<members>Order_Settings.Default</members>
+		<name>CustomMetadata</name>
+	</types>
+	<types>
+		<members>Order__c</members>
+		<members>Order_Event__c</members>
+		<members>Order_Event_Received__e</members>
+		<members>Order_Settings__mdt</members>
+		<name>CustomObject</name>
+	</types>
+	<types>
+		<members>Order_Event__c.Failed</members>
+		<members>Order_Event__c.Waiting</members>
+		<name>ListView</name>
+	</types>
+	<types>
+		<members>Orders_Integration</members>
+		<name>PermissionSet</name>
 	</types>
 	<types>
 		<members>*</members>

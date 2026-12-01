@@ -3,6 +3,10 @@
     <description>Integration access for Orders account fields, Order__c, and Order_Event__c.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Orders Integration</label>
+    <externalCredentialPrincipalAccesses>
+        <enabled>true</enabled>
+        <externalCredentialPrincipal>Orders_API-Integration</externalCredentialPrincipal>
+    </externalCredentialPrincipalAccesses>
     <fieldPermissions>
         <editable>true</editable>
         <field>Account.Orders_Account_Id__c</field>

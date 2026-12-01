@@ -3,6 +3,14 @@
     <description>Integration access for Orders account fields, Order__c, and Order_Event__c.</description>
     <hasActivationRequired>false</hasActivationRequired>
     <label>Orders Integration</label>
+    <classAccesses>
+        <apexClass>OrderSignatureVerifier</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
+    <classAccesses>
+        <apexClass>OrderStatusMachine</apexClass>
+        <enabled>true</enabled>
+    </classAccesses>
     <externalCredentialPrincipalAccesses>
         <enabled>true</enabled>
         <externalCredentialPrincipal>Orders_API-Integration</externalCredentialPrincipal>

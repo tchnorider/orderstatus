@@ -2,6 +2,7 @@
 private class OrderEventResourceTest {
     @IsTest
     static void post_badSignature_401() {
+        OrdersHttpMock mock = installMock();
         Blob rawBody = body('evt_res_bad_sig', 'ord_res_bad_sig', 'acct_res_bad_sig');
 
         RestResponse response = OrderEventFixture.post(rawBody, 'deadbeef');
@@ -11,10 +12,12 @@ private class OrderEventResourceTest {
         Assert.areEqual(0, [SELECT COUNT() FROM Order_Event__c]);
         Assert.areEqual(0, Limits.getPublishImmediateDML());
         Assert.areEqual(0, Limits.getCallouts());
+        Assert.areEqual(0, mock.callCount);
     }
 
     @IsTest
     static void post_malformed_400() {
+        OrdersHttpMock mock = installMock();
         Blob rawBody = Blob.valueOf('{}');
 
         RestResponse response = OrderEventFixture.post(rawBody, OrderEventFixture.signatureFor(rawBody));
@@ -24,10 +27,12 @@ private class OrderEventResourceTest {
         Assert.areEqual('invalid_body', payload.get('error'));
         Assert.areEqual('event.id', payload.get('field'));
         Assert.areEqual(0, [SELECT COUNT() FROM Order_Event__c]);
+        Assert.areEqual(0, mock.callCount);
     }
 
     @IsTest
     static void post_valid_200() {
+        OrdersHttpMock mock = installMock();
         Blob rawBody = body('evt_res_valid', 'ord_res_valid', 'acct_res_valid');
         Integer dmlBefore = Limits.getDmlStatements();
 
@@ -43,10 +48,12 @@ private class OrderEventResourceTest {
         Assert.areEqual(0, Limits.getPublishImmediateDML());
         Assert.areEqual(dmlBefore + 2, Limits.getDmlStatements());
         Assert.areEqual(0, Limits.getCallouts());
+        Assert.areEqual(0, mock.callCount);
     }
 
     @IsTest
     static void post_duplicate_200() {
+        OrdersHttpMock mock = installMock();
         Blob rawBody = body('evt_res_dup', 'ord_res_dup', 'acct_res_dup');
         String signature = OrderEventFixture.signatureFor(rawBody);
 
@@ -57,10 +64,12 @@ private class OrderEventResourceTest {
         Assert.areEqual('duplicate', payloadOf(second).get('disposition'));
         Assert.areEqual(1, [SELECT COUNT() FROM Order_Event__c]);
         Assert.areEqual('Received', [SELECT Processing_Status__c FROM Order_Event__c].Processing_Status__c);
+        Assert.areEqual(0, mock.callCount);
     }
 
     @IsTest
     static void post_asIntegrationUser_200() {
+        OrdersHttpMock mock = installMock();
         User integrationUser = integrationUser();
         Blob rawBody = body('evt_res_runas', 'ord_res_runas', 'acct_res_runas');
         String signature = OrderEventFixture.signatureFor(rawBody);
@@ -79,7 +88,14 @@ private class OrderEventResourceTest {
             Assert.areEqual(0, Limits.getPublishImmediateDML());
             Assert.areEqual(dmlBefore + 2, Limits.getDmlStatements());
             Assert.areEqual(0, Limits.getCallouts());
+            Assert.areEqual(0, mock.callCount);
         }
+    }
+
+    private static OrdersHttpMock installMock() {
+        OrdersHttpMock mock = new OrdersHttpMock();
+        Test.setMock(HttpCalloutMock.class, mock);
+        return mock;
     }
 
     private static Blob body(String eventId, String orderId, String accountId) {

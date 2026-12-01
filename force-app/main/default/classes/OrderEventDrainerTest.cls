@@ -44,6 +44,7 @@ private class OrderEventDrainerTest {
         installMock();
         Test.startTest();
         postEvent('evt_ret_progress', 'order.inProgress', '2026-10-01T00:00:00Z', 'ord_return_seq', 'acct_return_seq');
+        Test.getEventBus().deliver();
         Test.stopTest();
         Assert.areEqual('inProgress', orderByExternalId('ord_return_seq').Status__c);
 
@@ -73,6 +74,7 @@ private class OrderEventDrainerTest {
         installMock();
         Test.startTest();
         postEvent('evt_ret_only', 'order.returned', '2026-10-04T00:00:00Z', 'ord_return_only', 'acct_return_only');
+        Test.getEventBus().deliver();
         Test.stopTest();
 
         Assert.areEqual(
@@ -87,16 +89,31 @@ private class OrderEventDrainerTest {
 
     @IsTest
     static void drain_429_doesNotAdvanceStatus() {
-        OrdersHttpMock mock = installMock();
-        Test.startTest();
-        postEvent('evt_429_progress', 'order.inProgress', '2026-10-01T00:00:00Z', 'ord_429', 'acct_429');
-        Test.stopTest();
-        Assert.areEqual('inProgress', orderByExternalId('ord_429').Status__c);
+        Account account = new Account(Name = 'AC-429', Orders_Account_Id__c = 'acct_429');
+        insert account;
+        insert new Order__c(
+            Account__c = account.Id,
+            Orders_Order_Id__c = 'ord_429',
+            Status__c = 'inProgress',
+            Enrichment_Status__c = 'Pending'
+        );
+        insert new Order_Event__c(
+            Event_Id__c = 'evt_429_sent',
+            Type__c = 'order.sent',
+            Occurred_At__c = Datetime.newInstanceGmt(2026, 10, 2, 0, 0, 0),
+            Order_External_Id__c = 'ord_429',
+            Account_External_Id__c = 'acct_429',
+            Processing_Status__c = 'Received',
+            Attempt_Count__c = 0
+        );
+        httpMock = new OrdersHttpMock();
+        httpMock.forcedStatus = 429;
+        httpMock.retryAfter = '15';
+        Test.setMock(HttpCalloutMock.class, httpMock);
 
-        mock.forcedStatus = 429;
-        mock.retryAfter = '15';
-        postEvent('evt_429_sent', 'order.sent', '2026-10-02T00:00:00Z', 'ord_429', 'acct_429');
-        OrderEventDrainer.drain(new Set<String>{ 'ord_429' });
+        Test.startTest();
+        System.enqueueJob(new OrderEventDrainer(new Set<String>{ 'ord_429' }));
+        Test.stopTest();
 
         Assert.areEqual('inProgress', orderByExternalId('ord_429').Status__c);
         Order_Event__c sent = [
@@ -114,6 +131,7 @@ private class OrderEventDrainerTest {
         mock.notFoundPaths.add('/orders/ord_new');
         Test.startTest();
         postEvent('evt_404', 'order.inProgress', '2026-10-01T00:00:00Z', 'ord_new', 'acct_404');
+        Test.getEventBus().deliver();
         Test.stopTest();
 
         Order__c order = orderByExternalId('ord_new');
@@ -159,10 +177,11 @@ private class OrderEventDrainerTest {
                 )
             );
         }
-        insert rows;
-        installMock();
-
         Test.startTest();
+        System.enqueueJob(new InsertBulk(rows));
+        Test.stopTest();
+        installMock();
+        OrderEventDrainer.runChainedJobs = false;
         Set<String> remaining = OrderEventDrainer.drain(orderIds);
         Assert.areEqual(190, remaining.size());
         Assert.isTrue(Limits.getCallouts() <= 20);
@@ -177,14 +196,17 @@ private class OrderEventDrainerTest {
         for (Object event : OrderEventFixture.sampleEvents()) {
             postRaw(event);
         }
+        Test.getEventBus().deliver();
         Test.stopTest();
         return mock;
     }
 
+    private static OrdersHttpMock httpMock;
+
     private static OrdersHttpMock installMock() {
-        OrdersHttpMock mock = new OrdersHttpMock();
-        Test.setMock(HttpCalloutMock.class, mock);
-        return mock;
+        httpMock = new OrdersHttpMock();
+        Test.setMock(HttpCalloutMock.class, httpMock);
+        return httpMock;
     }
 
     private static RestResponse postRaw(Object event) {
@@ -254,5 +276,17 @@ private class OrderEventDrainerTest {
 
     private static Map<String, Object> payload(RestResponse response) {
         return (Map<String, Object>) JSON.deserializeUntyped(response.responseBody.toString());
+    }
+
+    private class InsertBulk implements Queueable {
+        private List<Order_Event__c> rows;
+
+        InsertBulk(List<Order_Event__c> rows) {
+            this.rows = rows;
+        }
+
+        public void execute(QueueableContext context) {
+            insert rows;
+        }
     }
 }

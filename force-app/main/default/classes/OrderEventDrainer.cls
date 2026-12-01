@@ -1,4 +1,7 @@
 public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
+    @TestVisible
+    private static Boolean runChainedJobs = true;
+
     private Set<String> orderExternalIds;
 
     public OrderEventDrainer(Set<String> orderExternalIds) {
@@ -6,6 +9,9 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
     }
 
     public void execute(QueueableContext context) {
+        if (Test.isRunningTest() && !runChainedJobs) {
+            return;
+        }
         drain(orderExternalIds);
     }
 
@@ -72,6 +78,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             FROM Order_Event__c
             WHERE Order_External_Id__c IN :chunkIds
             AND Processing_Status__c IN ('Received', 'Waiting', 'Failed')
+            AND (Next_Attempt_At__c = NULL OR Next_Attempt_At__c <= :Datetime.now())
             ORDER BY Occurred_At__c, Event_Id__c
         ];
         if (pending.isEmpty()) {
@@ -149,6 +156,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             FROM Order_Event__c
             WHERE Order_External_Id__c IN :applying
             AND Processing_Status__c IN ('Received', 'Waiting', 'Failed')
+            AND (Next_Attempt_At__c = NULL OR Next_Attempt_At__c <= :Datetime.now())
             ORDER BY Occurred_At__c, Event_Id__c
         ];
         Map<String, List<Order_Event__c>> lockedByExternalId = new Map<String, List<Order_Event__c>>();
@@ -194,10 +202,14 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
     }
 
     private static Enrichment fetch(String orderId, List<Order_Event__c> rows, Order__c existing) {
-        OrdersClient.OrderView orderView = OrdersClient.getOrder(orderId);
+        Boolean amountMissing = existing == null || existing.Amount__c == null;
         Boolean accountNameMissing = existing == null
             || existing.Account__r == null
             || String.isBlank(existing.Account__r.Orders_Account_Name__c);
+        if (!amountMissing && !accountNameMissing) {
+            return null;
+        }
+        OrdersClient.OrderView orderView = OrdersClient.getOrder(orderId);
         OrdersClient.AccountView accountView;
         if (accountNameMissing) {
             String accountId = firstNonBlank(

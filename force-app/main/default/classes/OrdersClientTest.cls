@@ -10,6 +10,10 @@ private class OrdersClientTest {
         Assert.areEqual(Decimal.valueOf('1250.00'), order.amount);
         Assert.areEqual('USD', order.currencyCode);
         Assert.areEqual('p_4411', order.participantRef);
+        Assert.areEqual(1, order.lines.size());
+        Assert.areEqual('ol_1', order.lines[0].id);
+        Assert.areEqual('rollover', order.lines[0].type);
+        Assert.areEqual(Decimal.valueOf('1250.00'), order.lines[0].amount);
         Assert.areEqual(1, mock.callCount);
     }
 

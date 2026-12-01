@@ -27,6 +27,15 @@ public with sharing class OrdersClient {
         public Decimal amount;
         public String currencyCode;
         public Datetime updatedAt;
+        public List<LineView> lines;
+    }
+
+    public class LineView {
+        public String id;
+        public String type;
+        public String status;
+        public Decimal amount;
+        public String currencyCode;
     }
 
     public class OrderPage {
@@ -146,7 +155,32 @@ public with sharing class OrdersClient {
             }
             view.currencyCode = stringValue(money.get('currency'));
         }
+        view.lines = new List<LineView>();
+        Object rawLines = body.get('lines');
+        if (rawLines instanceof List<Object>) {
+            for (Object rawLine : (List<Object>) rawLines) {
+                if (rawLine instanceof Map<String, Object>) {
+                    view.lines.add(parseLine((Map<String, Object>) rawLine));
+                }
+            }
+        }
         return view;
+    }
+
+    private static LineView parseLine(Map<String, Object> body) {
+        LineView line = new LineView();
+        line.id = stringValue(body.get('id'));
+        line.type = stringValue(body.get('type'));
+        line.status = stringValue(body.get('status'));
+        Object amount = body.get('amount');
+        if (amount instanceof Map<String, Object>) {
+            Map<String, Object> money = (Map<String, Object>) amount;
+            if (money.get('value') != null) {
+                line.amount = Decimal.valueOf(String.valueOf(money.get('value')));
+            }
+            line.currencyCode = stringValue(money.get('currency'));
+        }
+        return line;
     }
 
     private static String stringValue(Object value) {

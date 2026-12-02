@@ -5,13 +5,13 @@ public with sharing class OrderReconcileBatch implements Database.Batchable<Stri
 
     public Iterable<String> start(Database.BatchableContext context) {
         Set<String> accountIds = new Set<String>();
-        for (AggregateResult row : [
-            SELECT Account_External_Id__c accountId
+        for (Order_Event__c row : [
+            SELECT Account_External_Id__c
             FROM Order_Event__c
             WHERE CreatedDate = LAST_N_DAYS:7 AND Account_External_Id__c != null
-            GROUP BY Account_External_Id__c
+            WITH USER_MODE
         ]) {
-            accountIds.add((String) row.get('accountId'));
+            accountIds.add(row.Account_External_Id__c);
         }
         return new List<String>(accountIds);
     }
@@ -43,6 +43,7 @@ public with sharing class OrderReconcileBatch implements Database.Batchable<Stri
             SELECT Orders_Order_Id__c, Status__c, Applied_Event_Id__c, Participant_Ref__c
             FROM Order__c
             WHERE Orders_Order_Id__c IN :orderIds
+            WITH USER_MODE
         ]) {
             currentById.put(row.Orders_Order_Id__c, row);
         }
@@ -79,6 +80,7 @@ public with sharing class OrderReconcileBatch implements Database.Batchable<Stri
             SELECT Id
             FROM Account
             WHERE Orders_Account_Id__c = :accountId
+            WITH USER_MODE
             LIMIT 1
         ];
         if (!existing.isEmpty()) {

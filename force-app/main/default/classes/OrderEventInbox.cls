@@ -14,7 +14,7 @@ public with sharing class OrderEventInbox {
         for (Integer index = 0; index < events.size(); index++) {
             rows.add(toRow(events[index], rawBodies[index]));
         }
-        Database.SaveResult[] saves = Database.insert(rows, false);
+        Database.SaveResult[] saves = Database.insert(rows, false, AccessLevel.USER_MODE);
         List<InsertResult> results = new List<InsertResult>();
         Set<String> duplicateEventIds = new Set<String>();
         for (Integer index = 0; index < saves.size(); index++) {
@@ -35,6 +35,7 @@ public with sharing class OrderEventInbox {
                 SELECT Id, Event_Id__c, Processing_Status__c
                 FROM Order_Event__c
                 WHERE Event_Id__c IN :duplicateEventIds
+                WITH USER_MODE
             ]) {
                 existingByEventId.put(existing.Event_Id__c, existing);
             }

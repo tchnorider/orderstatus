@@ -1,4 +1,4 @@
-public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
+public inherited sharing class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
     @TestVisible
     private static Boolean runChainedJobs = true;
 
@@ -54,6 +54,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             WHERE Processing_Status__c IN ('Received', 'Waiting', 'Failed')
             AND Attempt_Count__c < :maxAttempts
             AND (Next_Attempt_At__c = NULL OR Next_Attempt_At__c <= :Datetime.now())
+            WITH USER_MODE
             ORDER BY Occurred_At__c, Event_Id__c
             LIMIT :chunkSize
         ]) {
@@ -79,6 +80,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             WHERE Order_External_Id__c IN :chunkIds
             AND Processing_Status__c IN ('Received', 'Waiting', 'Failed')
             AND (Next_Attempt_At__c = NULL OR Next_Attempt_At__c <= :Datetime.now())
+            WITH USER_MODE
             ORDER BY Occurred_At__c, Event_Id__c
         ];
         if (pending.isEmpty()) {
@@ -96,6 +98,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             SELECT Id, Orders_Order_Id__c, Amount__c, Account__r.Orders_Account_Name__c
             FROM Order__c
             WHERE Orders_Order_Id__c IN :rowsByOrder.keySet()
+            WITH USER_MODE
         ]) {
             existingByOrder.put(row.Orders_Order_Id__c, row);
         }
@@ -116,7 +119,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
         Set<String> applying = new Set<String>(rowsByOrder.keySet());
         applying.removeAll(skipped);
         if (applying.isEmpty()) {
-            update toUpdate;
+            Database.update(toUpdate, AccessLevel.USER_MODE);
             return;
         }
 
@@ -137,6 +140,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
                 Orders_Updated_At__c
             FROM Order__c
             WHERE Orders_Order_Id__c IN :applying
+            WITH USER_MODE
             FOR UPDATE
         ]) {
             lockedByOrder.put(row.Orders_Order_Id__c, row);
@@ -157,6 +161,7 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             WHERE Order_External_Id__c IN :applying
             AND Processing_Status__c IN ('Received', 'Waiting', 'Failed')
             AND (Next_Attempt_At__c = NULL OR Next_Attempt_At__c <= :Datetime.now())
+            WITH USER_MODE
             ORDER BY Occurred_At__c, Event_Id__c
         ];
         Map<String, List<Order_Event__c>> lockedByExternalId = new Map<String, List<Order_Event__c>>();
@@ -194,10 +199,10 @@ public class OrderEventDrainer implements Queueable, Database.AllowsCallouts {
             }
         }
         if (!ordersToUpsert.isEmpty()) {
-            upsert ordersToUpsert Orders_Order_Id__c;
+            Database.upsert(ordersToUpsert, Order__c.Orders_Order_Id__c, true, AccessLevel.USER_MODE);
         }
         if (!toUpdate.isEmpty()) {
-            update toUpdate;
+            Database.update(toUpdate, AccessLevel.USER_MODE);
         }
     }
 

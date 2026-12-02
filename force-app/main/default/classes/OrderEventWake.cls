@@ -1,4 +1,4 @@
-public class OrderEventWake {
+public inherited sharing class OrderEventWake {
     public static void enqueueFrom(List<Order_Event_Received__e> events) {
         Set<String> orderIds = new Set<String>();
         for (Order_Event_Received__e event : events) {

@@ -14,12 +14,19 @@ public with sharing class OrderLinesController {
 
     @AuraEnabled
     public static List<Line> getLines(Id orderId) {
-        Order__c order = [
-            SELECT Orders_Order_Id__c
-            FROM Order__c
-            WHERE Id = :orderId
-            WITH USER_MODE
-        ];
+        Order__c order;
+        try {
+            order = [
+                SELECT Orders_Order_Id__c
+                FROM Order__c
+                WHERE Id = :orderId
+                WITH USER_MODE
+            ];
+        } catch (Exception ex) {
+            AuraHandledException denied = new AuraHandledException('Orders could not be read.');
+            denied.setMessage('Orders could not be read.');
+            throw denied;
+        }
         OrdersClient.OrderView view = OrdersClient.getOrder(order.Orders_Order_Id__c);
         List<Line> lines = new List<Line>();
         if (view.lines == null) {

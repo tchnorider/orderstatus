@@ -15,7 +15,7 @@ public class OrderEventFixture {
     }
 
     public static String signatureFor(Blob rawBody) {
-        return OrderSignatureVerifier.sign(rawBody, Order_Settings__mdt.getInstance('Default').Secret__c);
+        return OrderSignatureVerifier.sign(rawBody, OrderSecret.hmacKey());
     }
 
     public static void installRest(Blob rawBody, String signature) {

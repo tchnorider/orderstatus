@@ -1,5 +1,8 @@
 @RestResource(urlMapping='/orders/events')
 global with sharing class OrderEventResource {
+    @TestVisible
+    private static final Integer MAX_BODY_BYTES = 100000;
+
     public class UnavailableException extends Exception {
     }
 
@@ -11,7 +14,11 @@ global with sharing class OrderEventResource {
         if (rawBody == null) {
             rawBody = Blob.valueOf('');
         }
-        String secret = Order_Settings__mdt.getInstance('Default').Secret__c;
+        if (rawBody.size() > MAX_BODY_BYTES) {
+            writeJson(response, 400, new Map<String, String>{ 'error' => 'invalid_body' });
+            return;
+        }
+        String secret = OrderSecret.hmacKey();
         if (!OrderSignatureVerifier.matches(rawBody, signatureHeader(), secret)) {
             writeJson(response, 401, new Map<String, String>{ 'error' => 'invalid_signature' });
             return;
@@ -26,7 +33,13 @@ global with sharing class OrderEventResource {
             return;
         }
 
-        OrderEventInbox.InsertResult inserted = OrderEventInbox.insertOnce(parsed, rawBody.toString());
+        OrderEventInbox.InsertResult inserted;
+        try {
+            inserted = OrderEventInbox.insertOnce(parsed, rawBody.toString());
+        } catch (Exception ex) {
+            reject(response);
+            return;
+        }
         if (inserted.duplicate == true) {
             writeJson(
                 response,
@@ -36,8 +49,8 @@ global with sharing class OrderEventResource {
             return;
         }
         if (inserted.recordId == null) {
-            writeJson(response, 500, new Map<String, String>{ 'error' => 'unavailable' });
-            throw new UnavailableException('unavailable');
+            reject(response);
+            return;
         }
 
         Database.SaveResult published = EventBus.publish(
@@ -47,8 +60,8 @@ global with sharing class OrderEventResource {
             )
         );
         if (!published.isSuccess()) {
-            writeJson(response, 500, new Map<String, String>{ 'error' => 'unavailable' });
-            throw new UnavailableException(published.getErrors()[0].getMessage());
+            reject(response);
+            return;
         }
         writeJson(
             response,
@@ -68,6 +81,11 @@ global with sharing class OrderEventResource {
             }
         }
         return null;
+    }
+
+    private static void reject(RestResponse response) {
+        writeJson(response, 500, new Map<String, String>{ 'error' => 'unavailable' });
+        throw new UnavailableException('unavailable');
     }
 
     private static void writeJson(RestResponse response, Integer statusCode, Map<String, String> body) {

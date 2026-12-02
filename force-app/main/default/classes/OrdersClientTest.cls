@@ -65,6 +65,7 @@ private class OrdersClientTest {
         String authorization = mock.requests[0].getHeader('Authorization');
         Assert.isTrue(authorization.startsWith('Bearer '));
         Assert.isTrue(authorization.length() > 'Bearer '.length());
+        Assert.isTrue(mock.requests[0].getEndpoint().startsWith('callout:Orders_API'));
     }
 
     private static OrdersHttpMock install() {

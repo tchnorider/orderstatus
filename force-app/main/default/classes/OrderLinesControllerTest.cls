@@ -30,6 +30,29 @@ private class OrderLinesControllerTest {
         Assert.areEqual(0, OrderLinesController.getLines(orderId).size());
     }
 
+    @IsTest
+    static void getLines_withoutRead_denied() {
+        Account account = new Account(Name = 'CRM Name', Orders_Account_Id__c = 'acct_lines_deny');
+        insert account;
+        Order__c order = new Order__c(
+            Account__c = account.Id,
+            Orders_Order_Id__c = 'ord_lines_deny',
+            Status__c = 'sent',
+            Enrichment_Status__c = 'Complete'
+        );
+        insert order;
+        User limited = standardUser('orders.lines.deny.');
+
+        System.runAs(limited) {
+            try {
+                OrderLinesController.getLines(order.Id);
+                Assert.fail('Expected denial');
+            } catch (AuraHandledException ex) {
+                Assert.areEqual('Orders could not be read.', ex.getMessage());
+            }
+        }
+    }
+
     private class Seed implements Queueable {
         private String accountExternalId;
         private String orderExternalId;
@@ -57,5 +80,23 @@ private class OrderLinesControllerTest {
         OrdersHttpMock mock = new OrdersHttpMock();
         Test.setMock(HttpCalloutMock.class, mock);
         return mock;
+    }
+
+    private static User standardUser(String usernamePrefix) {
+        Profile standardProfile = [SELECT Id FROM Profile WHERE Name = 'Standard User' LIMIT 1];
+        String unique = String.valueOf(Math.abs(Crypto.getRandomInteger()));
+        User created = new User(
+            Alias = 'ordlin',
+            Email = usernamePrefix + unique + '@example.test',
+            EmailEncodingKey = 'UTF-8',
+            LastName = 'Lines',
+            LanguageLocaleKey = 'en_US',
+            LocaleSidKey = 'en_US',
+            ProfileId = standardProfile.Id,
+            TimeZoneSidKey = 'America/Los_Angeles',
+            Username = usernamePrefix + UserInfo.getOrganizationId() + '.' + unique + '@example.test'
+        );
+        insert created;
+        return created;
     }
 }

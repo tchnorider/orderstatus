@@ -4,6 +4,7 @@ public with sharing class OrderProjectionService {
             SELECT Id
             FROM Account
             WHERE Orders_Account_Id__c = :accountId
+            WITH USER_MODE
             LIMIT 1
         ];
         if (existing.isEmpty()) {
@@ -14,14 +15,14 @@ public with sharing class OrderProjectionService {
                 Orders_Account_Name__c = ordersName,
                 Orders_Status__c = ordersStatus
             );
-            insert shell;
+            Database.insert(shell, AccessLevel.USER_MODE);
             return shell.Id;
         }
         Account row = existing[0];
         row.Orders_Friendly_Id__c = friendlyId;
         row.Orders_Account_Name__c = ordersName;
         row.Orders_Status__c = ordersStatus;
-        update row;
+        Database.update(row, AccessLevel.USER_MODE);
         return row.Id;
     }
 
@@ -51,7 +52,7 @@ public with sharing class OrderProjectionService {
             Enrichment_Status__c = enrichmentStatus,
             Orders_Updated_At__c = ordersUpdatedAt
         );
-        upsert row Orders_Order_Id__c;
+        Database.upsert(new List<Order__c>{ row }, Order__c.Orders_Order_Id__c, true, AccessLevel.USER_MODE);
         return row.Id;
     }
 }

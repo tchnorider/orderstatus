@@ -62,4 +62,19 @@ private class OrderSignatureVerifierTest {
         String shortHeader = header.substring(0, header.length() - 1);
         Assert.isFalse(OrderSignatureVerifier.matches(raw, shortHeader, SECRET));
     }
+
+    @IsTest
+    static void matches_overlongHeader_rejects() {
+        Blob raw = Blob.valueOf('{"event":{"id":"evt_overlong","type":"order.sent"}}');
+        String huge = '';
+        for (Integer index = 0; index < 200; index++) {
+            huge += '0123456789abcdef';
+        }
+        String notHex = '';
+        for (Integer index = 0; index < 64; index++) {
+            notHex += 'z';
+        }
+        Assert.isFalse(OrderSignatureVerifier.matches(raw, huge, SECRET));
+        Assert.isFalse(OrderSignatureVerifier.matches(raw, notHex, SECRET));
+    }
 }
